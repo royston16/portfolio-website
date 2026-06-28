@@ -1,10 +1,11 @@
-import { Suspense, lazy, useEffect, useState } from "react";
+import { Suspense, lazy, useEffect, useRef, useState } from "react";
 import "./App.css";
 import DraggableIcon from "./components/DraggableIcon";
 import NotesWidget from "./components/NotesWidget";
 import Dock from "./components/Dock";
 import DraggableWindow from "./components/DraggableWindow";
 import LockScreen from "./components/LockScreen";
+import Spotlight from "./components/Spotlight";
 
 const Calculator = lazy(() => import("./components/Calculator"));
 const ContactWindowContent = lazy(() => import("./components/ContactWindow"));
@@ -17,7 +18,12 @@ function App() {
   const [openWindows, setOpenWindows] = useState([]);
   const [activeWindowId, setActiveWindowId] = useState(null);
   const [isLocked, setIsLocked] = useState(true);
+  const [isSpotlightOpen, setIsSpotlightOpen] = useState(false);
+  const [launchingApp, setLaunchingApp] = useState(null);
+  const [toast, setToast] = useState(null);
   const [time, setTime] = useState(new Date());
+  const desktopRef = useRef(null);
+  const launchTimeoutRef = useRef(null);
   const [isMobile, setIsMobile] = useState(() => {
     if (typeof window === "undefined") return false;
     return window.matchMedia("(max-width: 768px), (pointer: coarse)").matches;
@@ -29,6 +35,15 @@ function App() {
     contact: { width: 420, height: 320 },
     calculator: { width: 340, height: 520 },
     terminal: { width: 720, height: 480 },
+  };
+  const dockAppIds = ["terminal", "contact", "calculator"];
+  const windowLabels = {
+    resume: "Resume",
+    projects: "Projects",
+    skills: "Skills",
+    contact: "Contact",
+    calculator: "Calculator",
+    terminal: "Terminal",
   };
 
   const getWindowPosition = (type, index) => {
@@ -64,6 +79,35 @@ function App() {
   }, []);
 
   useEffect(() => {
+    const handleKeyDown = (event) => {
+      if (isLocked) return;
+
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        setIsSpotlightOpen(true);
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isLocked]);
+
+  useEffect(() => {
+    if (!toast) return;
+
+    const timer = window.setTimeout(() => setToast(null), 3200);
+    return () => window.clearTimeout(timer);
+  }, [toast]);
+
+  useEffect(() => {
+    return () => {
+      if (launchTimeoutRef.current) {
+        window.clearTimeout(launchTimeoutRef.current);
+      }
+    };
+  }, []);
+
+  useEffect(() => {
     if (typeof window === "undefined") return;
     const mediaQuery = window.matchMedia("(max-width: 768px), (pointer: coarse)");
     const handleChange = () => setIsMobile(mediaQuery.matches);
@@ -76,6 +120,34 @@ function App() {
     mediaQuery.addListener(handleChange);
     return () => mediaQuery.removeListener(handleChange);
   }, []);
+
+  const showToast = (title, detail) => {
+    setToast({ id: `${title}-${Date.now()}`, title, detail });
+  };
+
+  const triggerLaunchFeedback = (type) => {
+    if (!dockAppIds.includes(type)) return;
+
+    if (launchTimeoutRef.current) {
+      window.clearTimeout(launchTimeoutRef.current);
+    }
+
+    setLaunchingApp(type);
+    launchTimeoutRef.current = window.setTimeout(() => setLaunchingApp(null), 720);
+  };
+
+  const handleDesktopPointerMove = (event) => {
+    if (isMobile || !desktopRef.current) return;
+
+    const rect = desktopRef.current.getBoundingClientRect();
+    desktopRef.current.style.setProperty("--pointer-x", `${event.clientX - rect.left}px`);
+    desktopRef.current.style.setProperty("--pointer-y", `${event.clientY - rect.top}px`);
+  };
+
+  const handleUnlock = () => {
+    setIsLocked(false);
+    showToast("Welcome back", "Portfolio ready");
+  };
 
   // Double-click to open new window
   const handleIconDoubleClick = (type) => {
@@ -103,6 +175,15 @@ function App() {
       setActiveWindowId(newWindow.id);
       return [...prev, newWindow];
     });
+  };
+
+  const handleOpenWindow = (type, source = "desktop") => {
+    triggerLaunchFeedback(type);
+    handleIconDoubleClick(type);
+
+    if (source === "spotlight") {
+      showToast(windowLabels[type] || "Window", "Opened from Spotlight");
+    }
   };
 
   // Close a window
@@ -144,12 +225,19 @@ function App() {
   return (
     <>
       <div
-        className="desktop"
+        ref={desktopRef}
+        className={`desktop ${isLocked ? "is-locked" : "is-live"}`}
+        onPointerMove={handleDesktopPointerMove}
         onPointerDown={() => {
           setSelectedIcon(null);
           setActiveWindowId(null);
         }}
       >
+        <div className="desktop-ambient" aria-hidden="true">
+          <span className="ambient-line ambient-line-one" />
+          <span className="ambient-line ambient-line-two" />
+        </div>
+
         {/* TOP BAR */}
         <div className="top-bar">
           <div className="menu-left">
@@ -160,6 +248,16 @@ function App() {
             <span className="menu-item">View</span>
           </div>
           <div className="menu-right">
+            <button
+              type="button"
+              className="spotlight-trigger"
+              onClick={() => setIsSpotlightOpen(true)}
+              onPointerDown={(event) => event.stopPropagation()}
+              aria-label="Open Spotlight launcher"
+              title="Spotlight"
+            >
+              <span className="spotlight-lens" aria-hidden="true" />
+            </button>
             <img
               src="/toolbar.png"
               alt=""
@@ -181,14 +279,18 @@ function App() {
           </div>
 
           <div className="desktop-icons">
-            {icons.map((icon) => (
+            {icons.map((icon, index) => (
               <DraggableIcon
                 key={icon.id}
                 icon={icon}
                 selected={selectedIcon === icon.id}
                 onClick={() => setSelectedIcon(icon.id)}
-                onDoubleClick={() => handleIconDoubleClick(icon.id)}
-                style={{ left: icon.position.x, top: icon.position.y }}
+                onDoubleClick={() => handleOpenWindow(icon.id)}
+                style={{
+                  left: icon.position.x,
+                  top: icon.position.y,
+                  "--icon-index": index,
+                }}
                 isMobile={isMobile}
               />
             ))}
@@ -219,7 +321,7 @@ function App() {
             case "terminal":
               content = (
                 <TerminalWindow
-                  onOpenWindow={handleIconDoubleClick}
+                  onOpenWindow={(type) => handleOpenWindow(type, "terminal")}
                   isActive={activeWindowId === window.id}
                   isMobile={isMobile}
                 />
@@ -254,10 +356,11 @@ function App() {
 
         {/* DOCK */}
         <Dock
-          onOpenContact={() => handleIconDoubleClick("contact")}
-          onOpenCalculator={() => handleIconDoubleClick("calculator")}
-          onOpenTerminal={() => handleIconDoubleClick("terminal")}
+          onOpenContact={() => handleOpenWindow("contact")}
+          onOpenCalculator={() => handleOpenWindow("calculator")}
+          onOpenTerminal={() => handleOpenWindow("terminal")}
           openApps={openWindows.map((window) => window.type)}
+          launchingApp={launchingApp}
         />
         {/* ICON ATTRIBUTION */}
         <div className="icon-attribution">
@@ -270,7 +373,19 @@ function App() {
           </a>
         </div>
       </div>
-      {isLocked && <LockScreen time={time} onUnlock={() => setIsLocked(false)} />}
+      <Spotlight
+        isOpen={isSpotlightOpen}
+        onClose={() => setIsSpotlightOpen(false)}
+        onOpenWindow={(type) => handleOpenWindow(type, "spotlight")}
+        onNotify={showToast}
+      />
+      {toast && (
+        <div className="system-toast" role="status" aria-live="polite">
+          <strong>{toast.title}</strong>
+          <span>{toast.detail}</span>
+        </div>
+      )}
+      {isLocked && <LockScreen time={time} onUnlock={handleUnlock} />}
     </>
   );
 }

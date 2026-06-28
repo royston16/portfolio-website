@@ -1,5 +1,7 @@
-const DockIcon = ({ label, icon, isOpen, onClick, href }) => {
-  const className = `dock-icon ${isOpen ? "is-open" : ""}`;
+const DockIcon = ({ label, icon, isOpen, isLaunching, onClick, href }) => {
+  const className = `dock-icon ${isOpen ? "is-open" : ""} ${
+    isLaunching ? "is-launching" : ""
+  }`;
 
   if (href) {
     return (
@@ -31,19 +33,27 @@ const DockIcon = ({ label, icon, isOpen, onClick, href }) => {
   );
 };
 
-const Dock = ({ onOpenContact, onOpenCalculator, onOpenTerminal, openApps = [] }) => (
+const Dock = ({
+  onOpenContact,
+  onOpenCalculator,
+  onOpenTerminal,
+  openApps = [],
+  launchingApp = null,
+}) => (
   <div className="dock">
     <DockIcon
       label="Terminal"
       icon="/terminal.png"
       onClick={onOpenTerminal}
       isOpen={openApps.includes("terminal")}
+      isLaunching={launchingApp === "terminal"}
     />
     <DockIcon
       label="Contact"
       icon="/phone.png"
       onClick={onOpenContact}
       isOpen={openApps.includes("contact")}
+      isLaunching={launchingApp === "contact"}
     />
     <DockIcon
       label="LinkedIn"
@@ -62,6 +72,7 @@ const Dock = ({ onOpenContact, onOpenCalculator, onOpenTerminal, openApps = [] }
       icon="/calculator.png"
       onClick={onOpenCalculator}
       isOpen={openApps.includes("calculator")}
+      isLaunching={launchingApp === "calculator"}
     />
   </div>
 );
