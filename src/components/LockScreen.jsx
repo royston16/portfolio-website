@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 const LOCK_THRESHOLD = 120;
 const MAX_DRAG = 260;
@@ -44,7 +44,7 @@ const LockScreen = ({ onUnlock, time }) => {
 
   useEffect(() => {
     const handleKeyDown = (event) => {
-      if (event.key === "ArrowUp") {
+      if (event.key === "ArrowUp" || event.key === "Enter" || event.key === " ") {
         event.preventDefault();
         onUnlock();
       }
@@ -60,6 +60,9 @@ const LockScreen = ({ onUnlock, time }) => {
   return (
     <div
       className="lock-screen"
+      role="button"
+      tabIndex={0}
+      aria-label="Swipe up or press Arrow Up to open portfolio"
       style={{
         transform: `translateY(-${dragOffset}px)`,
         transition: dragging ? "none" : "transform 0.35s ease",

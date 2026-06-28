@@ -1,15 +1,16 @@
-import React, { useState, useEffect } from "react";
+import { Suspense, lazy, useEffect, useState } from "react";
 import "./App.css";
 import DraggableIcon from "./components/DraggableIcon";
 import NotesWidget from "./components/NotesWidget";
 import Dock from "./components/Dock";
-import SkillsWindowContent from "./components/SkillsWindow";
-import ProjectsWindowContent from "./components/ProjectsWindow";
-import Calculator from "./components/Calculator";
 import DraggableWindow from "./components/DraggableWindow";
-import ContactWindowContent from "./components/ContactWindow";
 import LockScreen from "./components/LockScreen";
-import TerminalWindow from "./components/TerminalWindow";
+
+const Calculator = lazy(() => import("./components/Calculator"));
+const ContactWindowContent = lazy(() => import("./components/ContactWindow"));
+const ProjectsWindowContent = lazy(() => import("./components/ProjectsWindow"));
+const SkillsWindowContent = lazy(() => import("./components/SkillsWindow"));
+const TerminalWindow = lazy(() => import("./components/TerminalWindow"));
 
 function App() {
   const [selectedIcon, setSelectedIcon] = useState(null);
@@ -159,7 +160,14 @@ function App() {
             <span className="menu-item">View</span>
           </div>
           <div className="menu-right">
-            <img src="/toolbar.png" alt="Status" className="toolbar" draggable="false" />
+            <img
+              src="/toolbar.png"
+              alt=""
+              aria-hidden="true"
+              className="toolbar"
+              draggable="false"
+              decoding="async"
+            />
             <span className="menu-item-time">
               {time.toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" })}{" "}
               {time.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
@@ -188,14 +196,14 @@ function App() {
         </div>
 
         {/* WINDOWS */}
-      {openWindows.map((window) => {
-        const windowType = window.type;
-        let content;
+        {openWindows.map((window) => {
+          const windowType = window.type;
+          let content;
 
           switch (windowType) {
-          case "calculator":
-            content = <Calculator isActive={activeWindowId === window.id} />;
-            break;
+            case "calculator":
+              content = <Calculator isActive={activeWindowId === window.id} />;
+              break;
             case "resume":
               content = <iframe src="/resume.pdf" className="pdf-viewer" title="Resume" />;
               break;
@@ -205,40 +213,44 @@ function App() {
             case "skills":
               content = <SkillsWindowContent />;
               break;
-          case "projects":
-            content = <ProjectsWindowContent />;
-            break;
-          case "terminal":
-            content = (
-              <TerminalWindow
-                onOpenWindow={handleIconDoubleClick}
-                isActive={activeWindowId === window.id}
-                isMobile={isMobile}
-              />
-            );
-            break;
-          default:
-            content = <div>Content not found.</div>;
-        }
+            case "projects":
+              content = <ProjectsWindowContent />;
+              break;
+            case "terminal":
+              content = (
+                <TerminalWindow
+                  onOpenWindow={handleIconDoubleClick}
+                  isActive={activeWindowId === window.id}
+                  isMobile={isMobile}
+                />
+              );
+              break;
+            default:
+              content = <div className="window-loading">Content not found.</div>;
+          }
 
           return (
-          <DraggableWindow
-            key={window.id}
-            title={windowType.charAt(0).toUpperCase() + windowType.slice(1)}
-            windowType={windowType}
-            content={content}
-            onClose={() => handleCloseWindow(window.id)}
-            onFocus={() => handleFocusWindow(window.id)}
-            onMinimize={() => handleMinimizeWindow(window.id)}
-            onMaximize={() => handleToggleMaximize(window.id)}
-            isActive={activeWindowId === window.id}
-            isMaximized={window.isMaximized}
-            isMinimized={window.isMinimized}
-            defaultPosition={window.position}
-            isMobile={isMobile}
-          />
-        );
-      })}
+            <DraggableWindow
+              key={window.id}
+              title={windowType.charAt(0).toUpperCase() + windowType.slice(1)}
+              windowType={windowType}
+              content={
+                <Suspense fallback={<div className="window-loading">Loading...</div>}>
+                  {content}
+                </Suspense>
+              }
+              onClose={() => handleCloseWindow(window.id)}
+              onFocus={() => handleFocusWindow(window.id)}
+              onMinimize={() => handleMinimizeWindow(window.id)}
+              onMaximize={() => handleToggleMaximize(window.id)}
+              isActive={activeWindowId === window.id}
+              isMaximized={window.isMaximized}
+              isMinimized={window.isMinimized}
+              defaultPosition={window.position}
+              isMobile={isMobile}
+            />
+          );
+        })}
 
         {/* DOCK */}
         <Dock

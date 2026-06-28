@@ -1,4 +1,3 @@
-import React from "react";
 import skills from "../data/skills";
 
 const SkillsWindowContent = () => (
@@ -6,9 +5,23 @@ const SkillsWindowContent = () => (
     <div className="skills-header">
       <div>
         <div className="skills-title">Skills</div>
-        <div className="skills-subtitle">Toolbox and technologies I use regularly.</div>
+        <div className="skills-subtitle">Practical tools I use to ship web, mobile, and backend systems.</div>
       </div>
-      <div className="skills-pill">Updated</div>
+      <div className="skills-pill">Production focused</div>
+    </div>
+    <div className="skills-summary">
+      <div>
+        <span>Frontend</span>
+        <strong>React interfaces with clear, responsive workflows.</strong>
+      </div>
+      <div>
+        <span>Backend</span>
+        <strong>Python, Java, databases, APIs, and distributed systems.</strong>
+      </div>
+      <div>
+        <span>Delivery</span>
+        <strong>Docker, Git, observability, testing, and cloud tooling.</strong>
+      </div>
     </div>
     <div className="skills-grid">
       {Object.entries(skills).map(([category, items]) => (

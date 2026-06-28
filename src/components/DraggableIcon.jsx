@@ -1,4 +1,4 @@
-import React, { useRef } from "react";
+import { useRef } from "react";
 import Draggable from "react-draggable";
 
 const DraggableIcon = ({ icon, selected, onClick, onDoubleClick, style, isMobile = false }) => {
@@ -39,7 +39,14 @@ const DraggableIcon = ({ icon, selected, onClick, onDoubleClick, style, isMobile
         aria-label={icon.label}
         style={{ cursor: isMobile ? "default" : "pointer", ...style }}
       >
-        <img src={icon.img} alt={icon.label} className="icon-img" draggable="false" />
+        <img
+          src={icon.img}
+          alt=""
+          aria-hidden="true"
+          className="icon-img"
+          draggable="false"
+          decoding="async"
+        />
         <p>{icon.label}</p>
       </div>
     </Draggable>

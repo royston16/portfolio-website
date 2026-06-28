@@ -1,7 +1,7 @@
-import React, { useEffect, useRef, useState } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 import Draggable from "react-draggable";
 
-const NoteCard = React.memo(({ note, onAddNote, onDragStop, children, isMobile }) => {
+const NoteCard = memo(function NoteCard({ note, onAddNote, onDragStop, children, isMobile }) {
   const nodeRef = useRef(null);
   const card = (
     <div ref={nodeRef} className="note-card">
@@ -144,7 +144,13 @@ const NotesWidget = ({ isMobile = false }) => {
             >
               <div className="note-body">
                 <div className="notes-profile">
-                  <img src="/profile.jpeg" alt="Profile" className="profile-pic" />
+                  <img
+                    src="/profile.jpeg"
+                    alt="Royston Fernandes"
+                    className="profile-pic"
+                    loading="lazy"
+                    decoding="async"
+                  />
                   <div>
                     <div className="notes-name">Royston Fernandes</div>
                     <div className="notes-role">Software Developer</div>

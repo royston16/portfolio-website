@@ -1,5 +1,3 @@
-import React from "react";
-
 const DockIcon = ({ label, icon, isOpen, onClick, href }) => {
   const className = `dock-icon ${isOpen ? "is-open" : ""}`;
 
@@ -13,7 +11,7 @@ const DockIcon = ({ label, icon, isOpen, onClick, href }) => {
         aria-label={label}
         title={label}
       >
-        <img src={icon} alt={label} />
+        <img src={icon} alt="" aria-hidden="true" decoding="async" />
         <span className="dock-indicator" />
       </a>
     );
@@ -27,7 +25,7 @@ const DockIcon = ({ label, icon, isOpen, onClick, href }) => {
       aria-label={label}
       title={label}
     >
-      <img src={icon} alt={label} />
+      <img src={icon} alt="" aria-hidden="true" decoding="async" />
       <span className="dock-indicator" />
     </button>
   );
