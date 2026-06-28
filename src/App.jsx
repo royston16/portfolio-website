@@ -45,6 +45,12 @@ function App() {
     calculator: "Calculator",
     terminal: "Terminal",
   };
+  const mobileQuickActions = [
+    { id: "projects", label: "Projects", detail: "Selected work", img: "/folder.png" },
+    { id: "resume", label: "Resume", detail: "PDF viewer", img: "/file.png" },
+    { id: "skills", label: "Skills", detail: "Tech stack", img: "/folder.png" },
+    { id: "contact", label: "Contact", detail: "Email and links", img: "/mail.png" },
+  ];
 
   const getWindowPosition = (type, index) => {
     const fallback = { x: 140 + index * 24, y: 100 + index * 24 };
@@ -146,7 +152,9 @@ function App() {
 
   const handleUnlock = () => {
     setIsLocked(false);
-    showToast("Welcome back", "Portfolio ready");
+    if (!isMobile) {
+      showToast("Welcome back", "Portfolio ready");
+    }
   };
 
   // Double-click to open new window
@@ -274,6 +282,44 @@ function App() {
         </div>
 
         <div className="desktop-content">
+          {isMobile && !isLocked && (
+            <section
+              className="mobile-command-center"
+              aria-label="Quick actions"
+              onPointerDown={(event) => event.stopPropagation()}
+            >
+              <button
+                type="button"
+                className="mobile-search-card"
+                onClick={() => setIsSpotlightOpen(true)}
+                aria-label="Search portfolio"
+              >
+                <span className="mobile-search-icon" aria-hidden="true" />
+                <span>
+                  <strong>Search portfolio</strong>
+                  <small>Projects, skills, resume, contact</small>
+                </span>
+              </button>
+
+              <div className="mobile-quick-grid">
+                {mobileQuickActions.map((action) => (
+                  <button
+                    key={action.id}
+                    type="button"
+                    className="mobile-quick-action"
+                    onClick={() => handleOpenWindow(action.id, "mobile")}
+                  >
+                    <img src={action.img} alt="" aria-hidden="true" decoding="async" />
+                    <span>
+                      <strong>{action.label}</strong>
+                      <small>{action.detail}</small>
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </section>
+          )}
+
           <div className="desktop-notes">
             <NotesWidget isMobile={isMobile} />
           </div>

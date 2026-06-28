@@ -1,18 +1,21 @@
 import { useEffect, useRef, useState } from "react";
 
-const LOCK_THRESHOLD = 120;
+const LOCK_THRESHOLD = 96;
 const MAX_DRAG = 260;
+const TAP_THRESHOLD = 10;
 
 const LockScreen = ({ onUnlock, time }) => {
   const [dragOffset, setDragOffset] = useState(0);
   const [dragging, setDragging] = useState(false);
   const startYRef = useRef(0);
   const dragOffsetRef = useRef(0);
+  const pointerMovedRef = useRef(false);
 
   const handlePointerDown = (event) => {
     if (event.pointerType === "mouse" && event.button !== 0) return;
     startYRef.current = event.clientY;
     dragOffsetRef.current = dragOffset;
+    pointerMovedRef.current = false;
     setDragging(true);
     event.currentTarget.setPointerCapture(event.pointerId);
   };
@@ -20,16 +23,19 @@ const LockScreen = ({ onUnlock, time }) => {
   const handlePointerMove = (event) => {
     if (!dragging) return;
     const delta = Math.max(0, startYRef.current - event.clientY);
+    pointerMovedRef.current = Math.abs(startYRef.current - event.clientY) > TAP_THRESHOLD;
     const nextOffset = Math.min(delta, MAX_DRAG);
     dragOffsetRef.current = nextOffset;
     setDragOffset(nextOffset);
   };
 
-  const handlePointerEnd = () => {
+  const handlePointerEnd = (event) => {
     if (!dragging) return;
     setDragging(false);
 
-    if (dragOffsetRef.current >= LOCK_THRESHOLD) {
+    const isTap = !pointerMovedRef.current && Math.abs(startYRef.current - event.clientY) <= TAP_THRESHOLD;
+
+    if (dragOffsetRef.current >= LOCK_THRESHOLD || isTap) {
       const offscreen = typeof window !== "undefined" ? window.innerHeight : 900;
       dragOffsetRef.current = offscreen;
       setDragOffset(offscreen);
@@ -62,7 +68,7 @@ const LockScreen = ({ onUnlock, time }) => {
       className="lock-screen"
       role="button"
       tabIndex={0}
-      aria-label="Swipe up or press Arrow Up to open portfolio"
+      aria-label="Tap, swipe up, or press Arrow Up to open portfolio"
       style={{
         transform: `translateY(-${dragOffset}px)`,
         transition: dragging ? "none" : "transform 0.35s ease",
@@ -80,7 +86,7 @@ const LockScreen = ({ onUnlock, time }) => {
       <div className="lock-hint">
         <span className="lock-bar" />
         <span className="lock-arrow" />
-        <span className="lock-text">Swipe up to open</span>
+        <span className="lock-text">Tap or swipe up to open</span>
       </div>
     </div>
   );
